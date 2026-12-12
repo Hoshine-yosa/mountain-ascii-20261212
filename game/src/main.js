@@ -6,11 +6,12 @@ import { frameLines, PALETTE } from "./render.js";
 import { pose } from "./pose.js";
 
 const params = new URLSearchParams(location.search);
-let seed = Number(params.get("seed") ?? 7) || 7;
+let seed = Math.trunc(Number(params.get("seed") ?? 7)) || 7;
 let state = generate(seed);
 
 const screen = document.getElementById("screen");
 const seedLabel = document.getElementById("seed-label");
+const srStatus = document.getElementById("sr-status");
 
 function draw() {
   seedLabel.textContent = `seed ${seed}`;
@@ -34,6 +35,11 @@ function draw() {
   }
   screen.replaceChildren(frag);
   document.body.style.background = PALETTE.bg;
+  // Screen readers get the latest event and vitals, not the whole grid.
+  if (srStatus) {
+    srStatus.textContent =
+      `${state.log[state.log.length - 1] ?? ""} HP ${state.player.hp}/${state.player.maxHp}, turn ${state.turn}.`;
+  }
 }
 
 const MOVES = {

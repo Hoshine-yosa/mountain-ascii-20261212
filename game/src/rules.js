@@ -71,10 +71,18 @@ export function act(state, action) {
     log(state, "You brace behind your pack — next hit is halved, and foes show their intent.");
   } else if (action.type === "ring") {
     if (!p.gear.has("bell")) { log(state, "You have no bell to ring."); return state; }
+    // The bell needs a few turns to stop humming: ringing cannot be
+    // spammed to scatter (and chip) beasts every single turn.
+    if (state.turn < state.bellReadyAt) {
+      log(state, "The bell is still humming — give it a few turns."); return state;
+    }
+    state.bellReadyAt = state.turn + 3;
     ringBell(state);
   } else if (action.type === "eat") {
-    if (!p.gear.has("ration")) { log(state, "No ration left."); return state; }
-    p.gear.delete("ration");
+    if (!state.rations) { log(state, "No ration left."); return state; }
+    if (p.hp >= p.maxHp) { log(state, "You are full — save the ration."); return state; }
+    state.rations--;
+    if (!state.rations) p.gear.delete("ration");
     const healed = Math.min(6, p.maxHp - p.hp);
     p.hp += healed;
     log(state, `You eat a trail ration (+${healed} HP).`);
@@ -148,6 +156,9 @@ function onEnter(state) {
       state.clueFound = true;
       log(state, state.clueText);
     } else {
+      // Rations stack: a second ration picked up while carrying one is
+      // kept, not silently swallowed by the gear set.
+      if (item.kind === "ration") state.rations++;
       p.gear.add(item.kind);
       log(state, `Picked up ${GEAR[item.kind].name} — ${GEAR[item.kind].use}.`);
     }

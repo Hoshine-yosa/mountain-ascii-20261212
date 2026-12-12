@@ -1,7 +1,7 @@
 // Rendering: build a coloured character grid (map + HUD + log) that both
 // the browser page and the screenshot tool draw, so shots show the real game.
 import { W, H, GEAR, QUESTS, REGION_NAMES, regionOf } from "./world.js";
-import { foeAt, itemAt, outcome } from "./rules.js";
+import { outcome } from "./rules.js";
 
 export const PALETTE = {
   bg: "#101826", panel: "#16233a", ink: "#e8eef7", dim: "#8fa3bf",
@@ -35,11 +35,16 @@ export function frameLines(state) {
     : "find the true clue ? in the middle regions";
   push(pad(text(` Quest: ${QUESTS[state.questKind].title} — ${questState}`, PALETTE.clue), W));
 
+  // Index items/foes once per frame instead of scanning both lists for
+  // every one of the 78x30 cells.
+  const itemByCell = new Map(state.items.map(i => [i.x + "," + i.y, i]));
+  const foeByCell = new Map();
+  for (const f of state.foes) if (f.hp > 0 && !foeByCell.has(f.x + "," + f.y)) foeByCell.set(f.x + "," + f.y, f);
   for (let y = 0; y < H; y++) {
     const cells = [];
     for (let x = 0; x < W; x++) {
       let [ch, fg] = TERRAIN_STYLE[state.grid[y][x]] ?? [state.grid[y][x], PALETTE.dim];
-      const item = itemAt(state, x, y);
+      const item = itemByCell.get(x + "," + y);
       if (item) {
         if (item.kind === "clue") { ch = "?"; fg = PALETTE.clue; }
         else { ch = GEAR[item.kind].glyph; fg = PALETTE.item; }
@@ -47,7 +52,7 @@ export function frameLines(state) {
       if (!state.objectiveDone && state.objective.x === x && state.objective.y === y) {
         ch = "*"; fg = PALETTE.objective;
       }
-      const foe = foeAt(state, x, y);
+      const foe = foeByCell.get(x + "," + y);
       if (foe) {
         ch = foe.glyph;
         fg = foe.boss ? PALETTE.boss : foe.intent === "windup" ? PALETTE.warn : PALETTE.foe;

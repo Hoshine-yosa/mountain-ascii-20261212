@@ -30,8 +30,8 @@ export function pose(name, poseSeed) {
       const prev = new Map(), queue = [[s.player.x, s.player.y]];
       prev.set(s.player.x + "," + s.player.y, null);
       let found = false;
-      while (queue.length && !found) {
-        const [cx, cy] = queue.shift();
+      for (let head = 0; head < queue.length && !found; head++) {
+        const [cx, cy] = queue[head];
         for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
           const nx = cx + dx, ny = cy + dy, k = nx + "," + ny;
           if (prev.has(k) || !passable(nx, ny)) continue;
